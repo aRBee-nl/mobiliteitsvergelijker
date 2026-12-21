@@ -135,9 +135,9 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
  <div class="group">
   <h3>1. Mobiliteitsbudget en belasting</h3>
   <div class="inputs">
-   <div class="field"><label for="budget">Bruto mobiliteitsbudget per maand</label><input id="budget" type="number" value="900" min="0" step="25"><div class="unit">Bedrag vóór belasting</div></div>
+   <div class="field"><label for="budget">Bruto mobiliteitsbudget per maand (€)</label><input id="budget" type="number" value="900" min="0" step="25"><div class="unit">Bedrag vóór belasting</div></div>
    <div class="field"><label for="tax">Geschatte belastingdruk</label><input id="tax" type="number" value="50.5" min="0" max="75" step=".1"><div class="unit">Vul het geschatte percentage in</div></div>
-   <div class="field"><label for="rate">Kilometervergoeding per km</label><input id="rate" type="number" value=".25" min="0" step=".01"></div>
+   <div class="field"><label for="rate">Kilometervergoeding (cent per km)</label><input id="rate" type="number" value="25" min="0" step="1"><div class="unit">Vul centen in, bijvoorbeeld 25 cent = €0,25 per kilometer</div></div>
   </div>
  </div>
  <div class="group">
@@ -198,7 +198,7 @@ function calculate(){
  const tax=Math.max(0,Math.min(.75,get("tax")/100));
  const netBudget=get("budget")*(1-tax);
  const kmIncluded=document.getElementById("extra").value==="yes";
- const kmAllowance=kmIncluded?get("rate")*(2*get("distance")*get("days")+get("businessKm"))/12:0;
+ const kmAllowance=kmIncluded?(get("rate")/100)*(2*get("distance")*get("days")+get("businessKm"))/12:0;
  const available=netBudget+kmAllowance;
  setText("totalAvailable",money(available));
  document.getElementById("budgetBreakdown").innerHTML=
@@ -259,7 +259,7 @@ function calculate(){
 ids.forEach(id=>document.getElementById(id).addEventListener("input",calculate));
 document.getElementById("extra").addEventListener("change",calculate);
 document.getElementById("reset").addEventListener("click",()=>{
- const defaults={budget:900,tax:50.5,rate:.25,distance:15,days:230,businessKm:0,extra:"yes",catalog:30000,bijtelling:22,contribution:0,companyOther:0,lease:650,leaseFuel:200,leaseOther:0,finance:466,insurance:90,roadTax:65,maintenance:90,financeFuel:200};
+ const defaults={budget:900,tax:50.5,rate:25,distance:15,days:230,businessKm:0,extra:"yes",catalog:30000,bijtelling:22,contribution:0,companyOther:0,lease:650,leaseFuel:200,leaseOther:0,finance:466,insurance:90,roadTax:65,maintenance:90,financeFuel:200};
  Object.keys(defaults).forEach(id=>document.getElementById(id).value=defaults[id]);
  calculate();
 });
