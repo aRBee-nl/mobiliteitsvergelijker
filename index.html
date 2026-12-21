@@ -163,9 +163,10 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
    <div class="field"><label for="salary">Bruto salaris per maand (€)</label><input id="salary" type="number" value="4000" min="0" step="50"><div class="unit">Je vaste bruto maandsalaris</div></div>
    <div class="field"><label for="holiday">Vakantiegeld (%)</label><input id="holiday" type="number" value="8" min="0" max="20" step=".1"><div class="unit">Meestal 8%</div></div>
    <div class="field"><label for="bonus">Bonus per jaar (€)</label><input id="bonus" type="number" value="0" min="0" step="100"><div class="unit">Bruto bonus op jaarbasis</div></div>
-   <div class="field full"><div class="note-box" style="margin-top:0"><strong>Geschat bruto jaarinkomen:</strong> <span id="annualIncome">€ 51.840</span><br>Dit is salaris plus vakantiegeld en bonus. Het helpt om je inkomenssituatie te zien, maar bepaalt niet automatisch je belastingpercentage.</div></div>
+   <div class="field full"><div class="note-box" style="margin-top:0"><strong>Geschat bruto jaarinkomen:</strong> <span id="annualIncome">€ 51.840</span><br>Dit bedrag wordt gebruikt om de belasting over het mobiliteitsbudget automatisch te berekenen.</div></div>
    <div class="field"><label for="budget">Bruto mobiliteitsbudget per maand (€)</label><input id="budget" type="number" value="900" min="0" step="25"><div class="unit">Bedrag vóór belasting</div></div>
-   <div class="field"><label for="tax">Geschatte belastingdruk (%)</label><input id="tax" type="number" value="50.5" min="0" max="75" step=".1"><div class="unit">Pas dit aan op basis van je loonstrook of salarisberekening</div></div>
+   <div class="field"><label for="taxYear">Belastingjaar</label><select id="taxYear"><option value="2027" selected>2027</option><option value="2026">2026</option></select><div class="unit">Kies het jaar waarop je de vergelijking wilt baseren</div></div>
+   <div class="field full"><div class="note-box" style="margin-top:0"><strong>Belasting wordt automatisch berekend.</strong> De rekentool gebruikt de belastingschijven, algemene heffingskorting en arbeidskorting van het gekozen jaar. Het berekende belastingpercentage over het mobiliteitsbudget is <strong id="calculatedTaxRate">50,87%</strong> (belastingjaar <span id="calculatedTaxYear">2027</span>). Je hoeft zelf geen percentage in te vullen. De berekening gaat uit van iemand die nog niet de AOW-leeftijd heeft bereikt en houdt geen rekening met ander inkomen of aftrekposten.</div></div>
    <div class="field"><label for="rate">Kilometervergoeding (cent per km)</label><input id="rate" type="number" value="25" min="0" step="1"><div class="unit">Vul centen in, bijvoorbeeld 25 cent = €0,25 per kilometer</div></div>
   </div>
  </div>
@@ -218,30 +219,68 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
 </main>
 <footer>© aRBee 2026 · Mobiliteitsvergelijker · Indicatieve bedragen, pas ze aan op de eigen situatie</footer>
 <script>
-const ids=["salary","holiday","bonus","budget","tax","rate","distance","days","businessKm","extra","catalog","bijtelling","contribution","companyOther","lease","leaseFuel","leaseOther","finance","insurance","roadTax","maintenance","financeFuel"];
+const ids=["salary","holiday","bonus","budget","taxYear","rate","distance","days","businessKm","extra","catalog","bijtelling","contribution","companyOther","lease","leaseFuel","leaseOther","finance","insurance","roadTax","maintenance","financeFuel"];
 const get=id=>Number(document.getElementById(id).value)||0;
 const money=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
 const setText=(id,value)=>{document.getElementById(id).textContent=value;};
 const row=(label,value)=>'<div class="line"><span>'+label+'</span><strong>'+money(value)+'</strong></div>';
+function taxData(year){
+ return year===2026?{
+  firstLimit:38883,secondLimit:78426,rates:[.3575,.3756,.495],
+  generalMax:3115,generalStart:29736,generalRate:.06398,
+  workBands:[11965,25845,45592,132920],
+  workRates:[.08324,.31009,.01950,.06510],
+  workBases:[0,996,5300,5685]
+ }:{
+  firstLimit:39337,secondLimit:80819,rates:[.3584,.3802,.495],
+  generalMax:3164,generalStart:30910,generalRate:.06340,
+  workBands:[12438,26865,47784,136740],
+  workRates:[.08273,.30297,.01869,.06510],
+  workBases:[0,1029,5400,5791]
+ };
+}
+function annualIncomeTax(income,year){
+ const d=taxData(year),x=Math.max(0,income);
+ const basicTax=Math.min(x,d.firstLimit)*d.rates[0]
+  +Math.max(0,Math.min(x,d.secondLimit)-d.firstLimit)*d.rates[1]
+  +Math.max(0,x-d.secondLimit)*d.rates[2];
+ const generalCredit=Math.max(0,d.generalMax-d.generalRate*Math.max(0,x-d.generalStart));
+ const b=d.workBands,r=d.workRates,a=d.workBases;
+ let workCredit=0;
+ if(x<=b[0]) workCredit=r[0]*x;
+ else if(x<=b[1]) workCredit=a[1]+r[1]*(x-b[0]);
+ else if(x<=b[2]) workCredit=a[2]+r[2]*(x-b[1]);
+ else if(x<=b[3]) workCredit=a[3]-r[3]*(x-b[2]);
+ return Math.max(0,basicTax-generalCredit-Math.max(0,workCredit));
+}
+function additionalIncomeTax(baseIncome,extraIncome,year){
+ return Math.max(0,annualIncomeTax(baseIncome+extraIncome,year)-annualIncomeTax(baseIncome,year));
+}
 function calculate(){
  const annualIncome=get("salary")*12*(1+get("holiday")/100)+get("bonus");
  setText("annualIncome",money(annualIncome));
- const tax=Math.max(0,Math.min(.75,get("tax")/100));
- const netBudget=get("budget")*(1-tax);
+ const taxYear=Number(document.getElementById("taxYear").value)||2027;
+ const budgetAnnual=get("budget")*12;
+ const budgetTaxAnnual=additionalIncomeTax(annualIncome,budgetAnnual,taxYear);
+ const budgetTaxMonthly=budgetTaxAnnual/12;
+ const effectiveBudgetRate=budgetAnnual>0?budgetTaxAnnual/budgetAnnual:0;
+ const netBudget=get("budget")-budgetTaxMonthly;
+ setText("calculatedTaxRate",(effectiveBudgetRate*100).toLocaleString("nl-NL",{minimumFractionDigits:2,maximumFractionDigits:2})+"%");
+ setText("calculatedTaxYear",String(taxYear));
  const kmIncluded=document.getElementById("extra").value==="yes";
  const kmAllowance=kmIncluded?(get("rate")/100)*(2*get("distance")*get("days")+get("businessKm"))/12:0;
  const available=netBudget+kmAllowance;
  setText("totalAvailable",money(available));
  document.getElementById("budgetBreakdown").innerHTML=
   row("Bruto mobiliteitsbudget",get("budget"))+
-  row("Geschatte loonheffing over budget",-get("budget")*tax)+
+  row("Geschatte extra loonheffing ("+(effectiveBudgetRate*100).toLocaleString("nl-NL",{maximumFractionDigits:2})+"%)",-budgetTaxMonthly)+
   row("Netto mobiliteitsbudget",netBudget)+
   row(kmIncluded?"Kilometervergoeding":"Kilometervergoeding (niet meegerekend)",kmAllowance)+
   row("Totaal beschikbaar voor de auto",available);
 
  const grossBenefit=get("catalog")*get("bijtelling")/100/12;
  const taxableBenefit=Math.max(0,grossBenefit-get("contribution"));
- const extraTax=taxableBenefit*tax;
+ const extraTax=additionalIncomeTax(annualIncome,taxableBenefit*12,taxYear)/12;
  const companyOutlay=extraTax+get("contribution")+get("companyOther");
  setText("companyTax",money(extraTax));
  document.getElementById("companyBreakdown").innerHTML=
@@ -289,8 +328,9 @@ function calculate(){
 }
 ids.forEach(id=>document.getElementById(id).addEventListener("input",calculate));
 document.getElementById("extra").addEventListener("change",calculate);
+document.getElementById("taxYear").addEventListener("change",calculate);
 document.getElementById("reset").addEventListener("click",()=>{
- const defaults={budget:900,tax:50.5,rate:25,distance:15,days:230,businessKm:0,extra:"yes",catalog:30000,bijtelling:22,contribution:0,companyOther:0,lease:650,leaseFuel:200,leaseOther:0,finance:466,insurance:90,roadTax:65,maintenance:90,financeFuel:200};
+ const defaults={salary:4000,holiday:8,bonus:0,budget:900,taxYear:2027,rate:25,distance:15,days:230,businessKm:0,extra:"yes",catalog:30000,bijtelling:22,contribution:0,companyOther:0,lease:650,leaseFuel:200,leaseOther:0,finance:466,insurance:90,roadTax:65,maintenance:90,financeFuel:200};
  Object.keys(defaults).forEach(id=>document.getElementById(id).value=defaults[id]);
  calculate();
 });
