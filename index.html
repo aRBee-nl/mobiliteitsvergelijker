@@ -16,6 +16,10 @@ h2{font-size:17px;margin:0 0 12px}.sub{color:var(--muted);font-size:12px;margin:
 .result{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
 .result:last-child{border:0}.result strong{font-size:18px;white-space:nowrap}.result small{display:block;color:var(--muted);font-size:13px}
 .result .bar{height:7px;border-radius:8px;background:#edf1f4;margin-top:7px;overflow:hidden}.result .bar i{display:block;height:100%;border-radius:8px}
+.result .detail{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+.result-value{text-align:right;white-space:nowrap}
+.result-value span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.result.total{background:#eef4f7;border:0;border-radius:11px;padding:12px;margin:8px 0 0}
 input{width:100%;min-width:0;border:1px solid #d5dee6;border-radius:10px;background:#fff;padding:12px 10px;font-size:17px;color:var(--ink);font-weight:600}
 label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -34,8 +38,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 12px 24px
 <header><h1>Mobiliteitsvergelijker</h1><p>Vergelijk de auto van de zaak met een mobiliteitsbudget.</p></header>
 <main>
 <section class="panel">
-<h2>Netto resultaat per maand</h2><p class="sub">Positief is geld over, negatief is een tekort. Pas de bedragen aan om direct te vergelijken.</p>
+<h2>Beschikbaar voor autokosten</h2><p class="sub">Dit is het bedrag dat maandelijks beschikbaar is om de auto te betalen. Het is dus nog geen bedrag dat je overhoudt: de autokosten moeten hier nog vanaf.</p>
+<div id="available"></div>
+</section>
+<section class="panel">
+<h2>Maandelijks saldo na autokosten</h2><p class="sub">Hier zijn de autokosten wél afgetrokken. Een negatief saldo betekent dat er per maand geld uit het gewone netto salaris moet worden bijgepast.</p>
 <div id="results"></div>
+<p class="note">Bij de auto van de zaak tonen we alleen de geschatte netto bijtellingslast en de ingevoerde eigen kosten. Dat is geen totaaloverzicht van alle kosten die de werkgever voor de auto maakt.</p>
 </section>
 <section class="panel"><h2>Inkomen & mobiliteitsbudget</h2><div class="grid">
 <div class="field"><label>Bruto salaris per maand (€)</label><input id="salary" type="number" value="4000"></div>
@@ -77,14 +86,22 @@ function calculate(){
  const t=Math.max(0,Math.min(0.75,get("tax")/100));
  const allowance=document.getElementById("extra").value==="yes"?get("rate")*(get("distance")*2*get("days")+get("businessKm"))/12:0;
  const netBudget=get("budget")*(1-t);
- const company=-(Math.max(0,get("catalog")*get("bijtelling")/100/12-get("contribution"))*t)-get("companyOther");
+ const grossBijtelling=get("catalog")*get("bijtelling")/100/12;
+ const company=-((Math.max(0,grossBijtelling-get("contribution"))*t)+get("contribution")+get("companyOther"));
  const lease=netBudget+allowance-get("lease")-get("leaseFuel");
  const finance=netBudget+allowance-get("finance")-get("insurance")-get("roadTax")-get("maintenance")-get("financeFuel");
- const budget=netBudget+allowance;
- const rows=[["Auto van de zaak",company,"#c94c4c"],["Budget + private lease",lease,"#3478c8"],["Budget + financiering",finance,"#8056a8"],["Netto mobiliteitsbudget",budget,"#16845b"]];
- const max=Math.max(100,...rows.map(x=>Math.abs(x[1])));
- document.getElementById("results").innerHTML=rows.map(([name,value,color])=>`<div class="result"><div style="flex:1;min-width:0"><small>${name}</small><div class="bar"><i style="width:${Math.max(2,Math.abs(value)/max*100)}%;background:${color}"></i></div></div><strong style="color:${value<0?'#c94c4c':'#16845b'}">${euro(value)}</strong></div>`).join("")+
- `<p class="note">Geschatte kilometervergoeding: <b>${euro(allowance)} p.m.</b> · Netto budget vóór autokosten: <b>${euro(netBudget)}</b> · Geschatte netto bijtellingslast: <b>${euro(Math.max(0,get("catalog")*get("bijtelling")/100/12-get("contribution"))*t)}</b></p>`;
+ const totalAvailable=netBudget+allowance;
+ document.getElementById("available").innerHTML=
+  `<div class="result"><div><small>Bruto mobiliteitsbudget</small><div class="detail">Bedrag vóór loonheffing</div></div><strong>${euro(get("budget"))}</strong></div>`+
+  `<div class="result"><div><small>Netto mobiliteitsbudget</small><div class="detail">Geschat bedrag ná belasting (${(t*100).toLocaleString("nl-NL",{maximumFractionDigits:1})}%)</div></div><strong>${euro(netBudget)}</strong></div>`+
+  `<div class="result"><div><small>Kilometervergoeding</small><div class="detail">Indicatief, ${document.getElementById("extra").value==="yes"?"bovenop het budget":"niet meegerekend"}</div></div><strong>${euro(allowance)}</strong></div>`+
+  `<div class="result total"><div><small>Totaal beschikbaar voor autokosten</small><div class="detail">Netto budget plus kilometervergoeding, vóór betaling van de auto</div></div><strong>${euro(totalAvailable)}</strong></div>`;
+ const rows=[
+  ["Auto van de zaak",company,"Netto bijtellingslast, eigen bijdrage en overige eigen kosten","kosten per maand"],
+  ["Budget + private lease",lease,"Na aftrek van private lease en brandstof",lease<0?"tekort per maand":"over na autokosten"],
+  ["Budget + financiering",finance,"Na aftrek van financiering, verzekering, wegenbelasting, onderhoud en brandstof",finance<0?"tekort per maand":"over na autokosten"]
+ ];
+ document.getElementById("results").innerHTML=rows.map(([name,value,detail,status])=>`<div class="result"><div style="flex:1;min-width:0"><small>${name}</small><div class="detail">${detail}</div></div><div class="result-value"><strong style="color:${value<0?'#c94c4c':'#16845b'}">${name==="Auto van de zaak"?euro(Math.abs(value)):euro(value)}</strong><span>${status}</span></div></div>`).join("");
 }
 ids.forEach(id=>document.getElementById(id).addEventListener("input",calculate));
 document.getElementById("extra").addEventListener("change",calculate);
