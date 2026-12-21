@@ -19,6 +19,15 @@ header{background:linear-gradient(125deg,#172554 0%,#254b91 55%,#3976c8 100%);co
 .kicker{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:800;opacity:.78}
 header h1{font-size:clamp(25px,6vw,34px);line-height:1.12;margin:7px 0 8px;letter-spacing:-.7px}
 header p{margin:0;max-width:610px;color:#e3ecff;font-size:14px}
+.header-cta{margin-top:19px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.header-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1d3973;border:0;border-radius:13px;padding:13px 17px;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(8,20,50,.2);cursor:pointer}
+.header-button:active,.finish-button:active{transform:translateY(1px)}
+.cta-arrow{font-size:19px;line-height:1}
+.header-hint{font-size:12px;color:#dce8ff}
+.finish-panel{text-align:center;padding:15px}
+.finish-button{width:100%;background:linear-gradient(110deg,#1d4ed8,#2563eb);color:#fff;border:0;border-radius:14px;padding:16px 18px;font-size:16px;font-weight:800;box-shadow:0 8px 18px rgba(37,99,235,.2);cursor:pointer}
+.finish-hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+#inputView[hidden],#comparisonView[hidden]{display:none!important}
 main{padding:18px 14px 40px}
 .panel{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:17px;margin-bottom:15px;box-shadow:var(--shadow)}
 h2{font-size:18px;line-height:1.2;margin:0 0 7px;letter-spacing:-.2px}
@@ -88,8 +97,14 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
  <div class="kicker">Persoonlijke vergelijking</div>
  <h1>Wat kost een auto jou per maand?</h1>
  <p>Vergelijk de extra belasting bij een auto van de zaak met zelf een auto betalen uit je mobiliteitsbudget. Alle bedragen zijn schattingen.</p>
+ <div class="header-cta">
+  <button id="viewToggle" class="header-button" type="button"><span id="headerIcon">✏️</span><span id="headerButtonText">Gegevens invullen</span><span class="cta-arrow">→</span></button>
+  <div id="headerHint" class="header-hint">Pas je salaris, mobiliteitsbudget en autokosten aan</div>
+ </div>
 </div></header>
 <main>
+<div id="comparisonView">
+
 <section class="panel hero-result">
  <div class="hero-label">Geld dat beschikbaar is voor je eigen auto</div>
  <div class="hero-number" id="totalAvailable">€ 589</div>
@@ -130,6 +145,16 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
  <div class="note-box"><strong>Zo lees je de vergelijking:</strong> Bij een auto van de zaak betaal je meestal niet zelf de lease of brandstof, maar krijg je wel extra loonheffing door de bijtelling. Bij private lease of financiering gebruik je het beschikbare budget om de autokosten te betalen. Een tekort moet je uit je gewone netto salaris aanvullen.</div>
 </section>
 
+
+<section class="panel">
+ <h2>Goed om te weten</h2>
+ <div class="note-box">
+  <strong>Bijtelling is niet hetzelfde als belasting.</strong> Bij een cataloguswaarde van €30.000 en 22% bijtelling wordt €550 per maand bij het bruto loon geteld. Je betaalt niet €550. Bij een geschatte belastingdruk van 50,5% is de extra loonheffing ongeveer €278 per maand.
+ </div>
+ <p class="explain">Dit is een indicatieve rekentool, geen exacte loonstrookberekening. Het belastingpercentage is een schatting. De kilometervergoeding telt alleen mee als de werkgever deze daadwerkelijk uitbetaalt en dit fiscaal is toegestaan. Controleer welke kosten bij private lease zijn inbegrepen. Bij financiering is het maandbedrag een kasuitgave, niet hetzelfde als de economische afschrijving van de auto.</p>
+</section>
+</div>
+<div id="inputView" hidden>
 <section class="panel">
  <div class="section-title"><div class="section-dot"></div><h2>Pas de bedragen aan</h2></div>
  <div class="group">
@@ -183,13 +208,13 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
  <div class="actions" style="margin-top:18px"><button class="secondary" id="reset" type="button">Herstel voorbeeldbedragen</button><button id="share" type="button">Deel deze vergelijking</button></div>
 </section>
 
-<section class="panel">
- <h2>Goed om te weten</h2>
- <div class="note-box">
-  <strong>Bijtelling is niet hetzelfde als belasting.</strong> Bij een cataloguswaarde van €30.000 en 22% bijtelling wordt €550 per maand bij het bruto loon geteld. Je betaalt niet €550. Bij een geschatte belastingdruk van 50,5% is de extra loonheffing ongeveer €278 per maand.
- </div>
- <p class="explain">Dit is een indicatieve rekentool, geen exacte loonstrookberekening. Het belastingpercentage is een schatting. De kilometervergoeding telt alleen mee als de werkgever deze daadwerkelijk uitbetaalt en dit fiscaal is toegestaan. Controleer welke kosten bij private lease zijn inbegrepen. Bij financiering is het maandbedrag een kasuitgave, niet hetzelfde als de economische afschrijving van de auto.</p>
-</section>
+
+
+<div class="panel finish-panel">
+ <button id="showResults" class="finish-button" type="button">✓ Bereken en bekijk mijn vergelijking</button>
+ <p class="finish-hint">Je komt terug bij de resultaten. Je ingevulde gegevens blijven behouden zolang deze pagina openstaat.</p>
+</div>
+</div>
 </main>
 <footer>Mobiliteitsvergelijker · Indicatieve bedragen, pas ze aan op de eigen situatie</footer>
 <script>
@@ -273,6 +298,19 @@ document.getElementById("share").addEventListener("click",async()=>{
  if(navigator.share){try{await navigator.share({title:document.title,url:location.href});}catch(e){}}
  else{try{await navigator.clipboard.writeText(location.href);alert("Link gekopieerd. Je kunt deze nu delen.");}catch(e){alert("Kopieer de link uit de adresbalk om deze te delen.");}}
 });
+function showView(view){
+ const showInputs=view==="input";
+ document.getElementById("comparisonView").hidden=showInputs;
+ document.getElementById("inputView").hidden=!showInputs;
+ document.getElementById("headerButtonText").textContent=showInputs?"Terug naar vergelijking":"Gegevens invullen";
+ document.getElementById("headerIcon").textContent=showInputs?"📊":"✏️";
+ document.getElementById("headerHint").textContent=showInputs?"Bekijk de resultaten met je ingevulde gegevens":"Pas je salaris, mobiliteitsbudget en autokosten aan";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("viewToggle").addEventListener("click",()=>{
+ showView(document.getElementById("inputView").hidden?"input":"comparison");
+});
+document.getElementById("showResults").addEventListener("click",()=>showView("comparison"));
 calculate();
 </script>
 </body></html>
