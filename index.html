@@ -133,10 +133,14 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
 <section class="panel">
  <div class="section-title"><div class="section-dot"></div><h2>Pas de bedragen aan</h2></div>
  <div class="group">
-  <h3>1. Mobiliteitsbudget en belasting</h3>
+  <h3>1. Inkomen, mobiliteitsbudget en belasting</h3>
   <div class="inputs">
+   <div class="field"><label for="salary">Bruto salaris per maand (€)</label><input id="salary" type="number" value="4000" min="0" step="50"><div class="unit">Je vaste bruto maandsalaris</div></div>
+   <div class="field"><label for="holiday">Vakantiegeld (%)</label><input id="holiday" type="number" value="8" min="0" max="20" step=".1"><div class="unit">Meestal 8%</div></div>
+   <div class="field"><label for="bonus">Bonus per jaar (€)</label><input id="bonus" type="number" value="0" min="0" step="100"><div class="unit">Bruto bonus op jaarbasis</div></div>
+   <div class="field full"><div class="note-box" style="margin-top:0"><strong>Geschat bruto jaarinkomen:</strong> <span id="annualIncome">€ 51.840</span><br>Dit is salaris plus vakantiegeld en bonus. Het helpt om je inkomenssituatie te zien, maar bepaalt niet automatisch je belastingpercentage.</div></div>
    <div class="field"><label for="budget">Bruto mobiliteitsbudget per maand (€)</label><input id="budget" type="number" value="900" min="0" step="25"><div class="unit">Bedrag vóór belasting</div></div>
-   <div class="field"><label for="tax">Geschatte belastingdruk</label><input id="tax" type="number" value="50.5" min="0" max="75" step=".1"><div class="unit">Vul het geschatte percentage in</div></div>
+   <div class="field"><label for="tax">Geschatte belastingdruk (%)</label><input id="tax" type="number" value="50.5" min="0" max="75" step=".1"><div class="unit">Pas dit aan op basis van je loonstrook of salarisberekening</div></div>
    <div class="field"><label for="rate">Kilometervergoeding (cent per km)</label><input id="rate" type="number" value="25" min="0" step="1"><div class="unit">Vul centen in, bijvoorbeeld 25 cent = €0,25 per kilometer</div></div>
   </div>
  </div>
@@ -189,12 +193,14 @@ footer{text-align:center;color:#8894a5;font-size:11px;padding:2px 15px 25px}
 </main>
 <footer>Mobiliteitsvergelijker · Indicatieve bedragen, pas ze aan op de eigen situatie</footer>
 <script>
-const ids=["budget","tax","rate","distance","days","businessKm","extra","catalog","bijtelling","contribution","companyOther","lease","leaseFuel","leaseOther","finance","insurance","roadTax","maintenance","financeFuel"];
+const ids=["salary","holiday","bonus","budget","tax","rate","distance","days","businessKm","extra","catalog","bijtelling","contribution","companyOther","lease","leaseFuel","leaseOther","finance","insurance","roadTax","maintenance","financeFuel"];
 const get=id=>Number(document.getElementById(id).value)||0;
 const money=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
 const setText=(id,value)=>{document.getElementById(id).textContent=value;};
 const row=(label,value)=>'<div class="line"><span>'+label+'</span><strong>'+money(value)+'</strong></div>';
 function calculate(){
+ const annualIncome=get("salary")*12*(1+get("holiday")/100)+get("bonus");
+ setText("annualIncome",money(annualIncome));
  const tax=Math.max(0,Math.min(.75,get("tax")/100));
  const netBudget=get("budget")*(1-tax);
  const kmIncluded=document.getElementById("extra").value==="yes";
