@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18324b">
+<title>Mobiliteitsvergelijker</title>
+<style>
+:root{--navy:#18324b;--teal:#13877f;--blue:#3478c8;--purple:#8056a8;--red:#c94c4c;--green:#16845b;--bg:#f3f6f9;--ink:#243746;--muted:#667887;--line:#dce4eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+header h1{font-size:23px;margin:0 0 6px}header p{margin:0;color:#d5e0e9;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 8px #18324b0a}
+h2{font-size:17px;margin:0 0 12px}.sub{color:var(--muted);font-size:12px;margin:-6px 0 14px}
+.result{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
+.result:last-child{border:0}.result strong{font-size:18px;white-space:nowrap}.result small{display:block;color:var(--muted);font-size:13px}
+.result .bar{height:7px;border-radius:8px;background:#edf1f4;margin-top:7px;overflow:hidden}.result .bar i{display:block;height:100%;border-radius:8px}
+input{width:100%;min-width:0;border:1px solid #d5dee6;border-radius:10px;background:#fff;padding:12px 10px;font-size:17px;color:var(--ink);font-weight:600}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{min-width:0}.field.full{grid-column:1/-1}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:white}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:12px 16px;font-size:14px;font-weight:650;background:var(--navy);color:white}
+button.secondary{background:#e8eef3;color:var(--navy)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 12px 24px}
+@media(min-width:620px){main{padding-top:22px}.grid{grid-template-columns:repeat(3,1fr)}.field.full{grid-column:span 3}}
+</style>
+</head>
+<body>
+<header><h1>Mobiliteitsvergelijker</h1><p>Vergelijk de auto van de zaak met een mobiliteitsbudget.</p></header>
+<main>
+<section class="panel">
+<h2>Netto resultaat per maand</h2><p class="sub">Positief is geld over, negatief is een tekort. Pas de bedragen aan om direct te vergelijken.</p>
+<div id="results"></div>
+</section>
+<section class="panel"><h2>Inkomen & mobiliteitsbudget</h2><div class="grid">
+<div class="field"><label>Bruto salaris per maand (€)</label><input id="salary" type="number" value="4000"></div>
+<div class="field"><label>Vakantiegeld (%)</label><input id="holiday" type="number" value="8" step=".1"></div>
+<div class="field"><label>Bonus per jaar (€)</label><input id="bonus" type="number" value="0"></div>
+<div class="field"><label>Geschatte marginale belastingdruk (%)</label><input id="tax" type="number" value="50.5" step=".1"></div>
+<div class="field"><label>Bruto mobiliteitsbudget p.m. (€)</label><input id="budget" type="number" value="900"></div>
+<div class="field"><label>Kilometervergoeding (€ per km)</label><input id="rate" type="number" value=".25" step=".01"></div>
+<div class="field"><label>Woon-werk enkele reis (km)</label><input id="distance" type="number" value="15" step=".1"></div>
+<div class="field"><label>Werkdagen op locatie per jaar</label><input id="days" type="number" value="230"></div>
+<div class="field"><label>Zakelijke kilometers per jaar</label><input id="businessKm" type="number" value="0"></div>
+<div class="field full switchrow"><span>Kilometervergoeding bovenop budget?</span><select id="extra"><option value="yes">Ja</option><option value="no">Nee</option></select></div>
+</div></section>
+<section class="panel"><h2>Auto van de zaak</h2><div class="grid">
+<div class="field"><label>Cataloguswaarde (€)</label><input id="catalog" type="number" value="30000"></div>
+<div class="field"><label>Bijtellingspercentage (%)</label><input id="bijtelling" type="number" value="22"></div>
+<div class="field"><label>Eigen bijdrage p.m. (€)</label><input id="contribution" type="number" value="0"></div>
+<div class="field"><label>Overige eigen kosten p.m. (€)</label><input id="companyOther" type="number" value="0"></div>
+</div></section>
+<section class="panel"><h2>Budget + private lease</h2><div class="grid">
+<div class="field"><label>Private lease p.m. (€)</label><input id="lease" type="number" value="650"></div>
+<div class="field"><label>Brandstof p.m. (€)</label><input id="leaseFuel" type="number" value="200"></div>
+</div></section>
+<section class="panel"><h2>Budget + financiering</h2><div class="grid">
+<div class="field"><label>Financiering p.m. (€)</label><input id="finance" type="number" value="466"></div>
+<div class="field"><label>Verzekering p.m. (€)</label><input id="insurance" type="number" value="90"></div>
+<div class="field"><label>Wegenbelasting p.m. (€)</label><input id="roadTax" type="number" value="65"></div>
+<div class="field"><label>Onderhoud en banden p.m. (€)</label><input id="maintenance" type="number" value="90"></div>
+<div class="field"><label>Brandstof p.m. (€)</label><input id="financeFuel" type="number" value="200"></div>
+</div></section>
+<section class="panel"><h2>Acties</h2><div class="actions"><button class="secondary" id="reset">Herstel voorbeeldbedragen</button><button id="share">Deel deze rekentool</button></div><p class="note" style="margin-top:12px">De ingevulde bedragen blijven op dit apparaat. De rekentool verstuurt geen persoonlijke gegevens.</p></section>
+<section class="panel"><h2>Belangrijke toelichting</h2><p class="note">Dit is een indicatieve vergelijking, geen loonstrookberekening. Het belastingpercentage is aanpasbaar en moet worden gecontroleerd met de actuele loonstrook of salarisadministratie. De netto bijtellingslast is vereenvoudigd berekend. Kilometervergoeding is alleen onbelast als aan de fiscale voorwaarden wordt voldaan. Controleer of brandstof, onderhoud, verzekering en overige kosten in de regelingen zijn inbegrepen.</p></section>
+</main><footer>Mobiliteitsvergelijker · Indicatieve berekening</footer>
+<script>
+const ids=["salary","holiday","bonus","tax","budget","rate","distance","days","businessKm","extra","catalog","bijtelling","contribution","companyOther","lease","leaseFuel","finance","insurance","roadTax","maintenance","financeFuel"];
+const get=id=>Number(document.getElementById(id).value)||0;
+const euro=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
+function calculate(){
+ const t=Math.max(0,Math.min(0.75,get("tax")/100));
+ const allowance=document.getElementById("extra").value==="yes"?get("rate")*(get("distance")*2*get("days")+get("businessKm"))/12:0;
+ const netBudget=get("budget")*(1-t);
+ const company=-(Math.max(0,get("catalog")*get("bijtelling")/100/12-get("contribution"))*t)-get("companyOther");
+ const lease=netBudget+allowance-get("lease")-get("leaseFuel");
+ const finance=netBudget+allowance-get("finance")-get("insurance")-get("roadTax")-get("maintenance")-get("financeFuel");
+ const budget=netBudget+allowance;
+ const rows=[["Auto van de zaak",company,"#c94c4c"],["Budget + private lease",lease,"#3478c8"],["Budget + financiering",finance,"#8056a8"],["Netto mobiliteitsbudget",budget,"#16845b"]];
+ const max=Math.max(100,...rows.map(x=>Math.abs(x[1])));
+ document.getElementById("results").innerHTML=rows.map(([name,value,color])=>`<div class="result"><div style="flex:1;min-width:0"><small>${name}</small><div class="bar"><i style="width:${Math.max(2,Math.abs(value)/max*100)}%;background:${color}"></i></div></div><strong style="color:${value<0?'#c94c4c':'#16845b'}">${euro(value)}</strong></div>`).join("")+
+ `<p class="note">Geschatte kilometervergoeding: <b>${euro(allowance)} p.m.</b> · Netto budget vóór autokosten: <b>${euro(netBudget)}</b> · Geschatte netto bijtellingslast: <b>${euro(Math.max(0,get("catalog")*get("bijtelling")/100/12-get("contribution"))*t)}</b></p>`;
+}
+ids.forEach(id=>document.getElementById(id).addEventListener("input",calculate));
+document.getElementById("extra").addEventListener("change",calculate);
+document.getElementById("reset").addEventListener("click",()=>{const defaults={salary:4000,holiday:8,bonus:0,tax:50.5,budget:900,rate:.25,distance:15,days:230,businessKm:0,extra:"yes",catalog:30000,bijtelling:22,contribution:0,companyOther:0,lease:650,leaseFuel:200,finance:466,insurance:90,roadTax:65,maintenance:90,financeFuel:200};for(const [k,v] of Object.entries(defaults))document.getElementById(k).value=v;calculate();});
+document.getElementById("share").addEventListener("click",async()=>{if(navigator.share){try{await navigator.share({title:document.title,text:"Mobiliteitsvergelijker"});}catch(e){}}else{alert("Gebruik de adresbalk van je browser om de link te kopiëren en te delen.");}});
+calculate();
+</script>
+</body></html>
